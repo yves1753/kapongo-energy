@@ -41,9 +41,11 @@ export function useSectionProgress(ref: RefObject<HTMLElement | null>) {
     const update = () => {
       const element = ref.current
       if (!element) return
-      const total = element.offsetHeight - window.innerHeight
+      const pin = element.querySelector('[data-pin]')
+      const pinHeight = pin instanceof HTMLElement ? pin.offsetHeight : (window.visualViewport?.height ?? window.innerHeight)
+      const total = element.offsetHeight - pinHeight
       const next = total <= 0 ? 0 : Math.min(1, Math.max(0, -element.getBoundingClientRect().top / total))
-      setProgress(next)
+      setProgress((current) => (Math.abs(current - next) < 0.0005 ? current : next))
     }
     const onScroll = () => {
       cancelAnimationFrame(frame)
@@ -52,10 +54,14 @@ export function useSectionProgress(ref: RefObject<HTMLElement | null>) {
     update()
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onScroll)
+    window.visualViewport?.addEventListener('resize', onScroll)
+    window.visualViewport?.addEventListener('scroll', onScroll)
     return () => {
       cancelAnimationFrame(frame)
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onScroll)
+      window.visualViewport?.removeEventListener('resize', onScroll)
+      window.visualViewport?.removeEventListener('scroll', onScroll)
     }
   }, [ref])
 

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { advantages, clients, credibility, mainContractors, processSteps, services, type ServiceId } from '@/data/content'
 import { Hero } from '@/components/home/Hero'
@@ -7,7 +7,7 @@ import { SceneBoundary } from '@/components/three/SceneBoundary'
 import { Magnetic } from '@/components/ui/Magnetic'
 import { useSiteData } from '@/context/SiteData'
 import { Seo, organizationLd } from '@/lib/seo'
-import { useInView, useMedia, usePrefersReducedMotion, useSectionProgress } from '@/lib/hooks'
+import { useInView, usePrefersReducedMotion, useSectionProgress } from '@/lib/hooks'
 
 const TanzaniaMap = lazy(() => import('@/components/three/TanzaniaMap').then((module) => ({ default: module.TanzaniaMap })))
 
@@ -154,11 +154,27 @@ function Footprint() {
 
 function Process() {
   const ref = useRef<HTMLElement>(null)
+  const track = useRef<HTMLDivElement>(null)
   const progress = useSectionProgress(ref)
   const reduced = usePrefersReducedMotion()
-  const mobile = useMedia('(max-width: 768px)')
+  const [travel, setTravel] = useState(0)
 
-  if (reduced || mobile) {
+  useEffect(() => {
+    const node = track.current
+    if (!node) return
+    const measure = () => {
+      const distance = Array.from(node.children)
+        .slice(0, -1)
+        .reduce((sum, card) => sum + (card instanceof HTMLElement ? card.offsetWidth : 0), 0)
+      setTravel(distance)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [reduced])
+
+  if (reduced) {
     return (
       <section id="process" className="bg-ink py-20 text-paper">
         <div className="wrap">
@@ -180,22 +196,24 @@ function Process() {
 
   return (
     <section ref={ref} id="process" className="relative h-[280vh] bg-ink text-paper">
-      <div className="sticky top-0 flex h-screen flex-col justify-center overflow-hidden">
-        <div className="wrap">
-          <p className="eyebrow text-volt">How we work</p>
-          <h2 className="display mt-3 text-[clamp(2.4rem,4vw,4rem)]">Precision at Every Stage.</h2>
-          <div className="relative mt-8 h-px bg-white/20">
-            <span className="absolute top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-volt" style={{ left: `${progress * 100}%` }} />
+      <div data-pin className="sticky top-0 h-dvh">
+        <div className="flex h-full flex-col justify-center overflow-hidden pt-20 md:pt-0">
+          <div className="wrap">
+            <p className="eyebrow text-volt">How we work</p>
+            <h2 className="display mt-3 text-[clamp(1.8rem,6vh,4rem)]">Precision at Every Stage.</h2>
+            <div className="relative mt-6 h-px bg-white/20 md:mt-8">
+              <span className="absolute top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-volt" style={{ left: `${progress * 100}%` }} />
+            </div>
           </div>
-        </div>
-        <div className="mt-8 flex" style={{ transform: `translate3d(${-progress * 184}vw, 0, 0)` }}>
-          {processSteps.map((step) => (
-            <article key={step.index} className="w-[70vw] shrink-0 px-8 md:w-[46vw] md:px-16">
-              <p className="font-display text-7xl text-white/15">{step.index}</p>
-              <h3 className="mt-2 font-display text-4xl">{step.title}</h3>
-              <p className="mt-4 max-w-md text-paper/75">{step.text}</p>
-            </article>
-          ))}
+          <div ref={track} className="mt-6 flex md:mt-8" style={{ transform: `translate3d(${-progress * travel}px, 0, 0)` }}>
+            {processSteps.map((step) => (
+              <article key={step.index} className="w-[86vw] shrink-0 px-5 sm:w-[70vw] sm:px-8 md:w-[46vw] md:px-16">
+                <p className="font-display text-[clamp(2.5rem,8vh,4.5rem)] text-white/15">{step.index}</p>
+                <h3 className="mt-2 font-display text-[clamp(1.7rem,4.5vh,2.25rem)]">{step.title}</h3>
+                <p className="mt-4 max-w-md text-paper/75">{step.text}</p>
+              </article>
+            ))}
+          </div>
         </div>
       </div>
     </section>
